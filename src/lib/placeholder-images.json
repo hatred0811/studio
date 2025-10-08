@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "1",
+      "description": "A developer's desk with a laptop showing code.",
+      "imageUrl": "https://picsum.photos/seed/img1/250/200",
+      "imageHint": "developer desk"
+    },
+    {
+      "id": "2",
+      "description": "A close-up of a circuit board.",
+      "imageUrl": "https://picsum.photos/seed/img2/250/200",
+      "imageHint": "circuit board"
+    },
+    {
+      "id": "3",
+      "description": "A sleek modern laptop.",
+      "imageUrl": "https://picsum.photos/seed/img3/250/200",
+      "imageHint": "modern laptop"
+    },
+    {
+      "id": "4",
+      "description": "A cute dog looking at the camera.",
+      "imageUrl": "https://picsum.photos/seed/img4/250/200",
+      "imageHint": "cute dog"
+    }
+  ]
 }
