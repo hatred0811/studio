@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
   title: '7chan',
-  description: 'An anonymous image board.',
+  description: 'Uma cópia barata do 4chan',
 };
 
 export default function RootLayout({
