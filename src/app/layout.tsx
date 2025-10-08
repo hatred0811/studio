@@ -4,6 +4,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { Inter, Permanent_Marker } from 'next/font/google';
 import { cn } from '@/lib/utils';
+import { UserProvider } from '@/context/user-context';
 
 export const metadata: Metadata = {
   title: '7chan',
@@ -36,8 +37,10 @@ export default function RootLayout({
         )}
       >
         <FirebaseClientProvider>
-          {children}
-          <Toaster />
+          <UserProvider>
+            {children}
+            <Toaster />
+          </UserProvider>
         </FirebaseClientProvider>
       </body>
     </html>

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useContext, useEffect } from 'react';
 import type { ThreadWithAllPosts, Board, Post } from '@/lib/types';
 import {
   useDoc,
@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { createPost } from '@/lib/firestore';
+import { UserContext } from '@/context/user-context';
 
 const replyFormSchema = z.object({
   name: z.string().max(50).optional(),
@@ -45,10 +46,17 @@ const replyFormSchema = z.object({
 
 function ReplyForm({ boardId, threadId }: { boardId: string; threadId: string }) {
   const { toast } = useToast();
+  const { username } = useContext(UserContext);
+
   const form = useForm<z.infer<typeof replyFormSchema>>({
     resolver: zodResolver(replyFormSchema),
-    defaultValues: { name: '', comment: '' },
+    defaultValues: { name: username || '', comment: '' },
   });
+
+  useEffect(() => {
+    form.setValue('name', username || '');
+  }, [username, form]);
+
 
   const handleSubmit = async (values: z.infer<typeof replyFormSchema>) => {
     try {
@@ -64,7 +72,7 @@ function ReplyForm({ boardId, threadId }: { boardId: string; threadId: string })
       toast({
         title: 'Reply posted!',
       });
-      form.reset();
+      form.reset({ name: username || '', comment: '' });
     } catch (e: any) {
       console.error(e);
       toast({
@@ -88,7 +96,7 @@ function ReplyForm({ boardId, threadId }: { boardId: string; threadId: string })
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name (optional)</FormLabel>
+                  <FormLabel>Name</FormLabel>
                   <FormControl>
                     <Input placeholder="Anonymous" {...field} />
                   </FormControl>

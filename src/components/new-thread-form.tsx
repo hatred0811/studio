@@ -24,6 +24,8 @@ import {
 import { createThread } from '@/lib/firestore';
 import { useParams, useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import { useContext, useEffect } from 'react';
+import { UserContext } from '@/context/user-context';
 
 const formSchema = z.object({
   name: z.string().max(50).optional(),
@@ -37,15 +39,21 @@ export function NewThreadForm() {
   const router = useRouter();
   const { toast } = useToast();
   const boardId = params.boardId as string;
+  const { username } = useContext(UserContext);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: '',
+      name: username || '',
       subject: '',
       comment: '',
     },
   });
+
+  useEffect(() => {
+    form.setValue('name', username || '');
+  }, [username, form]);
+
 
   const handleSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
@@ -63,8 +71,6 @@ export function NewThreadForm() {
         description: 'Your new thread has been posted.',
       });
       form.reset();
-      // We don't have a router.refresh() equivalent that works with server actions
-      // in this setup, so we'll just redirect to the new thread.
       router.push(`/boards/${boardId}/thread/${topicId}`);
     } catch (e: any) {
       console.error(e);
@@ -89,7 +95,7 @@ export function NewThreadForm() {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name (optional)</FormLabel>
+                  <FormLabel>Name</FormLabel>
                   <FormControl>
                     <Input placeholder="Anonymous" {...field} />
                   </FormControl>

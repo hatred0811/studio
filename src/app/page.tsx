@@ -12,7 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Board } from '@/lib/types';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -29,6 +29,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { createBoard } from '@/lib/firestore';
+import { UserContext } from '@/context/user-context';
 
 const newBoardFormSchema = z.object({
   id: z.string().min(1, 'ID is required').max(10, 'ID is too long'),
@@ -122,6 +123,38 @@ function NewBoardForm({ onFinish }: { onFinish: () => void }) {
   );
 }
 
+function NameSelector() {
+  const { username, setUsername } = useContext(UserContext);
+  const [name, setName] = useState(username || '');
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setName(e.target.value);
+  };
+
+  const handleNameSave = () => {
+    setUsername(name);
+  };
+
+  return (
+    <Card className="mb-8">
+      <CardHeader>
+        <CardTitle>Seu Nome</CardTitle>
+        <CardDescription>
+          Defina um nome de usuário para seus posts. Ele será salvo no seu navegador.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex gap-2">
+        <Input
+          placeholder="Anonymous"
+          value={name}
+          onChange={handleNameChange}
+        />
+        <Button onClick={handleNameSave}>Salvar</Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Home() {
   const firestore = useFirestore();
   const [isFormVisible, setIsFormVisible] = useState(false);
@@ -140,6 +173,8 @@ export default function Home() {
         <p className="text-muted-foreground">Uma cópia barata do 4chan</p>
       </header>
       <main className="container mx-auto max-w-4xl p-4">
+        <NameSelector />
+
         <Card>
           <CardHeader className='flex-row items-center justify-between'>
             <div>
