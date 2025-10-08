@@ -1,16 +1,73 @@
-"use client";
+'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { createThread } from '@/lib/firestore';
+import { useParams, useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+
+const formSchema = z.object({
+  subject: z.string().max(100).optional(),
+  comment: z.string().min(1, 'A comment is required.').max(2000),
+  image: z.any().optional(),
+});
 
 export function NewThreadForm() {
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // In a real application, this would handle form submission.
-    alert("This form is for demonstration purposes and does not create a real thread.");
+  const params = useParams();
+  const router = useRouter();
+  const { toast } = useToast();
+  const boardId = params.boardId as string;
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      subject: '',
+      comment: '',
+    },
+  });
+
+  const handleSubmit = async (values: z.infer<typeof formSchema>) => {
+    try {
+      const { topicId } = await createThread(
+        boardId,
+        values.subject || '',
+        values.comment
+      );
+      toast({
+        title: 'Thread created!',
+        description: 'Your new thread has been posted.',
+      });
+      form.reset();
+      // We don't have a router.refresh() equivalent that works with server actions
+      // in this setup, so we'll just redirect to the new thread.
+      router.push(`/boards/${boardId}/thread/${topicId}`);
+    } catch (e: any) {
+      console.error(e);
+      toast({
+        variant: 'destructive',
+        title: 'Uh oh! Something went wrong.',
+        description: e.message || 'Could not create thread.',
+      });
+    }
   };
 
   return (
@@ -19,21 +76,52 @@ export function NewThreadForm() {
         <CardTitle>Create a new thread</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid w-full items-center gap-1.5">
-            <Label htmlFor="subject">Subject</Label>
-            <Input type="text" id="subject" placeholder="Thread Subject" />
-          </div>
-          <div className="grid w-full gap-1.5">
-            <Label htmlFor="comment">Comment</Label>
-            <Textarea placeholder="Your comment here." id="comment" required />
-          </div>
-          <div className="grid w-full max-w-sm items-center gap-1.5">
-            <Label htmlFor="picture">Image</Label>
-            <Input id="picture" type="file" />
-          </div>
-          <Button type="submit">Post</Button>
-        </form>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="subject"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Subject</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Thread Subject" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="comment"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Comment</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Your comment here." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="image"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Image</FormLabel>
+                  <FormControl>
+                    <Input type="file" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? 'Posting...' : 'Post'}
+            </Button>
+          </form>
+        </Form>
       </CardContent>
     </Card>
   );

@@ -1,6 +1,5 @@
-"use client"
+'use client';
 
-import { getBoard, getThreadById } from '@/lib/data';
 import { notFound, useParams } from 'next/navigation';
 import { BoardHeader } from '@/components/board-header';
 import { PostComponent } from '@/components/post-component';
@@ -10,96 +9,182 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import type { Thread, Board } from '@/lib/data';
+import { useMemo } from 'react';
+import type { ThreadWithAllPosts, Board, Post } from '@/lib/types';
+import {
+  useDoc,
+  useCollection,
+  useFirestore,
+  useMemoFirebase,
+} from '@/firebase';
+import {
+  doc,
+  collection,
+  query,
+  orderBy,
+} from 'firebase/firestore';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { useToast } from '@/hooks/use-toast';
+import { createPost } from '@/lib/firestore';
 
+const replyFormSchema = z.object({
+  comment: z.string().min(1, 'A comment is required.').max(2000),
+  image: z.any().optional(),
+});
 
-function ReplyForm() {
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        alert("This form is for demonstration purposes and does not post a real reply.");
-    };
+function ReplyForm({ boardId, threadId }: { boardId: string; threadId: string }) {
+  const { toast } = useToast();
+  const form = useForm<z.infer<typeof replyFormSchema>>({
+    resolver: zodResolver(replyFormSchema),
+    defaultValues: { comment: '' },
+  });
 
-    return (
-        <Card id="reply" className="my-8">
-            <CardHeader>
-                <CardTitle>Reply to Thread</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid w-full gap-1.5">
-                        <Label htmlFor="comment">Comment</Label>
-                        <Textarea placeholder="Your comment here." id="comment" required />
-                    </div>
-                    <div className="grid w-full max-w-sm items-center gap-1.5">
-                        <Label htmlFor="picture">Image</Label>
-                        <Input id="picture" type="file" />
-                    </div>
-                    <Button type="submit">Post Reply</Button>
-                </form>
-            </CardContent>
-        </Card>
-    )
+  const handleSubmit = async (values: z.infer<typeof replyFormSchema>) => {
+    try {
+      await createPost(boardId, threadId, values.comment);
+      toast({
+        title: 'Reply posted!',
+      });
+      form.reset();
+    } catch (e: any) {
+      console.error(e);
+      toast({
+        variant: 'destructive',
+        title: 'Uh oh! Something went wrong.',
+        description: e.message || 'Could not post reply.',
+      });
+    }
+  };
+
+  return (
+    <Card id="reply" className="my-8">
+      <CardHeader>
+        <CardTitle>Reply to Thread</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="comment"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Comment</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Your comment here." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="image"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Image</FormLabel>
+                  <FormControl>
+                    <Input type="file" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? 'Posting...' : 'Post Reply'}
+            </Button>
+          </form>
+        </Form>
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function ThreadPage() {
-    const params = useParams();
-    const [thread, setThread] = useState<Thread | null>(null);
-    const [board, setBoard] = useState<Board | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+  const params = useParams();
+  const firestore = useFirestore();
 
-    const boardId = Array.isArray(params.boardId) ? params.boardId[0] : params.boardId;
-    const threadIdStr = Array.isArray(params.threadId) ? params.threadId[0] : params.threadId;
+  const boardId = params.boardId as string;
+  const threadId = params.threadId as string;
 
-    useEffect(() => {
-        if (boardId && threadIdStr) {
-            const threadId = parseInt(threadIdStr, 10);
-            const foundBoard = getBoard(boardId);
-            const foundThread = getThreadById(threadId);
+  const boardRef = useMemoFirebase(() => {
+    if (!firestore || !boardId) return null;
+    return doc(firestore, 'boards', boardId);
+  }, [firestore, boardId]);
+  const { data: board, isLoading: isBoardLoading } = useDoc<Board>(boardRef);
 
-            if (!foundBoard || !foundThread || foundThread.boardId !== foundBoard.id) {
-                // In a real app, this would redirect to a 404 page.
-                // For client component, we just handle the state.
-            } else {
-                setBoard(foundBoard);
-                setThread(foundThread);
-            }
-            setIsLoading(false);
-        }
-    }, [boardId, threadIdStr]);
+  const threadRef = useMemoFirebase(() => {
+    if (!firestore || !boardId || !threadId) return null;
+    return doc(firestore, 'boards', boardId, 'topics', threadId);
+  }, [firestore, boardId, threadId]);
+  const { data: thread, isLoading: isThreadLoading } =
+    useDoc<ThreadWithAllPosts>(threadRef);
 
-    if (isLoading) {
-        return (
-            <div className="min-h-screen bg-background text-foreground">
-                <BoardHeader />
-                <main className="container mx-auto p-4">
-                    <p>Loading...</p>
-                </main>
-            </div>
-        );
-    }
-    
-    if (!board || !thread) {
-        return notFound();
-    }
-
-    return (
-        <div className="min-h-screen bg-background text-foreground">
-            <BoardHeader />
-            <main className="container mx-auto p-2 md:p-4">
-                <div className="text-sm text-muted-foreground mb-4">
-                    <Link href={`/boards/${board.id}`} className="hover:underline text-primary">Return to /{board.id}/</Link>
-                    {thread.subject && <h1 className="text-xl font-semibold text-foreground mt-2">{thread.subject}</h1>}
-                </div>
-
-                <div className="space-y-2">
-                    {thread.posts.map((post, index) => (
-                        <PostComponent key={post.id} post={post} boardId={board.id} isOp={index === 0} />
-                    ))}
-                </div>
-                
-                <ReplyForm />
-            </main>
-        </div>
+  const postsQuery = useMemoFirebase(() => {
+    if (!firestore || !boardId || !threadId) return null;
+    return query(
+      collection(firestore, 'boards', boardId, 'topics', threadId, 'posts'),
+      orderBy('createdAt', 'asc')
     );
+  }, [firestore, boardId, threadId]);
+  const { data: posts, isLoading: arePostsLoading } = useCollection<Post>(postsQuery);
+
+  if (isBoardLoading || isThreadLoading || arePostsLoading) {
+    return (
+      <div className="min-h-screen bg-background text-foreground">
+        <BoardHeader />
+        <main className="container mx-auto p-4">
+          <p>Loading...</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (!board || !thread) {
+    return notFound();
+  }
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <BoardHeader />
+      <main className="container mx-auto p-2 md:p-4">
+        <div className="text-sm text-muted-foreground mb-4">
+          <Link
+            href={`/boards/${board.id}`}
+            className="hover:underline text-primary"
+          >
+            Return to /{board.id}/
+          </Link>
+          {thread.title && (
+            <h1 className="text-xl font-semibold text-foreground mt-2">
+              {thread.title}
+            </h1>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          {posts?.map((post, index) => (
+            <PostComponent
+              key={post.id}
+              post={post}
+              boardId={board.id}
+              isOp={index === 0}
+            />
+          ))}
+        </div>
+
+        <ReplyForm boardId={board.id} threadId={thread.id} />
+      </main>
+    </div>
+  );
 }
