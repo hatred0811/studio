@@ -11,6 +11,7 @@ import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase
 import { collection, doc, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import type { Board, Topic, Post, ThreadWithLimitedPosts } from '@/lib/types';
 import { useEffect, useState } from 'react';
+import { PlusCircle } from 'lucide-react';
 
 export default function BoardPage() {
   const params = useParams();
@@ -18,6 +19,7 @@ export default function BoardPage() {
   const firestore = useFirestore();
   const [threads, setThreads] = useState<ThreadWithLimitedPosts[]>([]);
   const [threadsLoading, setThreadsLoading] = useState(true);
+  const [isFormVisible, setIsFormVisible] = useState(false);
 
   const boardRef = useMemoFirebase(() => {
     if (!firestore || !boardId) return null;
@@ -100,7 +102,14 @@ export default function BoardPage() {
           <p className="text-muted-foreground">{board.description}</p>
         </div>
 
-        <NewThreadForm />
+        <div className="flex justify-center my-4">
+          <Button onClick={() => setIsFormVisible(!isFormVisible)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            {isFormVisible ? 'Fechar' : 'Criar Tópico'}
+          </Button>
+        </div>
+
+        {isFormVisible && <NewThreadForm />}
 
         <Separator className="my-4" />
 
