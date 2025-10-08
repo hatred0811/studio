@@ -57,7 +57,8 @@ export async function createThread(
   comment: string,
   imageUrl?: string,
   imageName?: string,
-  imageSize?: string
+  imageSize?: string,
+  name?: string
 ) {
   const firestore = getFirestoreInstance();
   const topicsCollection = collection(firestore, 'boards', boardId, 'topics');
@@ -75,6 +76,7 @@ export async function createThread(
     content: comment,
     createdAt: serverTimestamp() as any,
     ...(imageUrl && { imageUrl, imageName, imageSize }),
+    ...(name && { name }),
   };
 
   const postRef = doc(collection(topicRef, 'posts'));
@@ -95,7 +97,8 @@ export async function createPost(
   comment: string,
   imageUrl?: string,
   imageName?: string,
-  imageSize?: string
+  imageSize?: string,
+  name?: string,
 ) {
   const firestore = getFirestoreInstance();
   const postsCollection = collection(
@@ -111,6 +114,7 @@ export async function createPost(
     content: comment,
     createdAt: serverTimestamp() as any,
     ...(imageUrl && { imageUrl, imageName, imageSize }),
+    ...(name && { name }),
   };
 
   const postRef = await addDoc(postsCollection, newPost);

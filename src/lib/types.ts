@@ -14,6 +14,7 @@ export interface Post {
   imageName?: string;
   imageSize?: string;
   createdAt: Timestamp;
+  name?: string;
 }
 
 export interface Topic {

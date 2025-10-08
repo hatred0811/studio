@@ -26,6 +26,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
+  name: z.string().max(50).optional(),
   subject: z.string().max(100).optional(),
   comment: z.string().min(1, 'A comment is required.').max(2000),
   image: z.any().optional(),
@@ -40,6 +41,7 @@ export function NewThreadForm() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      name: '',
       subject: '',
       comment: '',
     },
@@ -50,7 +52,11 @@ export function NewThreadForm() {
       const { topicId } = await createThread(
         boardId,
         values.subject || '',
-        values.comment
+        values.comment,
+        undefined,
+        undefined,
+        undefined,
+        values.name
       );
       toast({
         title: 'Thread created!',
@@ -78,6 +84,19 @@ export function NewThreadForm() {
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+             <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name (optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Anonymous" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="subject"

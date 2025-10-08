@@ -38,6 +38,7 @@ import { useToast } from '@/hooks/use-toast';
 import { createPost } from '@/lib/firestore';
 
 const replyFormSchema = z.object({
+  name: z.string().max(50).optional(),
   comment: z.string().min(1, 'A comment is required.').max(2000),
   image: z.any().optional(),
 });
@@ -46,12 +47,20 @@ function ReplyForm({ boardId, threadId }: { boardId: string; threadId: string })
   const { toast } = useToast();
   const form = useForm<z.infer<typeof replyFormSchema>>({
     resolver: zodResolver(replyFormSchema),
-    defaultValues: { comment: '' },
+    defaultValues: { name: '', comment: '' },
   });
 
   const handleSubmit = async (values: z.infer<typeof replyFormSchema>) => {
     try {
-      await createPost(boardId, threadId, values.comment);
+      await createPost(
+        boardId,
+        threadId,
+        values.comment,
+        undefined,
+        undefined,
+        undefined,
+        values.name
+      );
       toast({
         title: 'Reply posted!',
       });
@@ -74,6 +83,19 @@ function ReplyForm({ boardId, threadId }: { boardId: string; threadId: string })
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name (optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Anonymous" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="comment"

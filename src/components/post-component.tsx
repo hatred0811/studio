@@ -83,7 +83,7 @@ export function PostComponent({ post, boardId, isOp }: PostProps) {
           {isOp && threadId && (
             <span className="font-bold text-foreground">{`Thread #${threadId.substring(0,6)}`}</span>
           )}
-          <span className="font-bold text-foreground">Anonymous</span>
+          <span className="font-bold text-foreground">{post.name || 'Anonymous'}</span>
           <span>{format(postDate, 'MM/dd/yy(EEE)HH:mm:ss')}</span>
           <Link href={`#p${post.id}`} className="hover:underline">
             No.{post.id.substring(0,6)}

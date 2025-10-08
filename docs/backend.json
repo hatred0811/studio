@@ -71,6 +71,10 @@
           "type": "string",
           "description": "Reference to Topic. (Relationship: Topic 1:N Post)"
         },
+        "name": {
+          "type": "string",
+          "description": "The name of the poster (optional)."
+        },
         "content": {
           "type": "string",
           "description": "The text content of the post."
