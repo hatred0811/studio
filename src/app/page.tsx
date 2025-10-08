@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import type { Board } from '@/lib/types';
 
 export default function Home() {
@@ -18,7 +18,7 @@ export default function Home() {
 
   const boardsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return collection(firestore, 'boards');
+    return query(collection(firestore, 'boards'), orderBy('name'));
   }, [firestore]);
 
   const { data: boards, isLoading } = useCollection<Board>(boardsQuery);
@@ -26,7 +26,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="p-4 pt-12 text-center">
-        <h1 className="text-4xl font-bold font-headline">AnonImageBoard</h1>
+        <h1 className="text-6xl font-bold font-headline">AnonImageBoard</h1>
         <p className="text-muted-foreground">An anonymous image board.</p>
       </header>
       <main className="container mx-auto max-w-4xl p-4">
