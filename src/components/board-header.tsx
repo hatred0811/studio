@@ -21,7 +21,7 @@ export function BoardHeader() {
           href="/"
           className="font-bold text-lg hover:text-primary"
         >
-          AnonImageBoard
+          7chan
         </Link>
         {boards && (
           <div className="flex items-center gap-1 text-sm font-medium">

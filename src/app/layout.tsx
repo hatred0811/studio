@@ -4,7 +4,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'AnonImageBoard',
+  title: '7chan',
   description: 'An anonymous image board.',
 };
 

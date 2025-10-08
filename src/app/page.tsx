@@ -26,7 +26,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="p-4 pt-12 text-center">
-        <h1 className="text-6xl font-bold font-headline">AnonImageBoard</h1>
+        <h1 className="text-6xl font-bold font-headline">7chan</h1>
         <p className="text-muted-foreground">An anonymous image board.</p>
       </header>
       <main className="container mx-auto max-w-4xl p-4">
