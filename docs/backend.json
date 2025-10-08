@@ -6,10 +6,6 @@
       "type": "object",
       "description": "Represents a discussion board or category within the AnonImageBoard application.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Board entity."
-        },
         "name": {
           "type": "string",
           "description": "The name of the board (e.g., 'General', 'Technology')."
@@ -20,7 +16,6 @@
         }
       },
       "required": [
-        "id",
         "name",
         "description"
       ]

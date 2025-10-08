@@ -9,12 +9,25 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { getSdks } from '@/firebase';
-import type { Topic, Post } from '@/lib/types';
+import type { Board, Topic, Post } from '@/lib/types';
 
-// This is a server action, so we can use the admin SDK if needed,
-// but for simplicity we'll use the client SDK with root privileges.
-// In a real app, you'd want to use the Admin SDK for this.
-const { firestore } = getSdks();
+export async function createBoard(
+  id: string,
+  name: string,
+  description: string,
+) {
+  const { firestore } = getSdks();
+  const boardRef = doc(firestore, 'boards', id);
+
+  const newBoard: Omit<Board, 'id'> = {
+    name,
+    description,
+  };
+
+  await setDoc(boardRef, newBoard);
+
+  return { boardId: id };
+}
 
 export async function createThread(
   boardId: string,
@@ -24,6 +37,7 @@ export async function createThread(
   imageName?: string,
   imageSize?: string
 ) {
+  const { firestore } = getSdks();
   const topicsCollection = collection(firestore, 'boards', boardId, 'topics');
 
   const newTopic: Omit<Topic, 'id'> = {
@@ -62,6 +76,7 @@ export async function createPost(
     imageName?: string,
     imageSize?: string
 ) {
+    const { firestore } = getSdks();
     const postsCollection = collection(firestore, 'boards', boardId, 'topics', topicId, 'posts');
 
     const newPost: Omit<Post, 'id' | 'topicId'> = {

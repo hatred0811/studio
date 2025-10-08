@@ -12,9 +12,119 @@ import { Separator } from '@/components/ui/separator';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Board } from '@/lib/types';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { PlusCircle } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
+import { createBoard } from '@/lib/firestore';
+
+const newBoardFormSchema = z.object({
+  id: z.string().min(1, 'ID is required').max(10, 'ID is too long'),
+  name: z.string().min(1, 'Name is required').max(50),
+  description: z.string().min(1, 'Description is required').max(200),
+});
+
+function NewBoardForm({ onFinish }: { onFinish: () => void }) {
+  const { toast } = useToast();
+  const form = useForm<z.infer<typeof newBoardFormSchema>>({
+    resolver: zodResolver(newBoardFormSchema),
+    defaultValues: { id: '', name: '', description: '' },
+  });
+
+  const handleSubmit = async (values: z.infer<typeof newBoardFormSchema>) => {
+    try {
+      await createBoard(values.id, values.name, values.description);
+      toast({
+        title: 'Board created!',
+        description: `Board /${values.id}/ has been created.`,
+      });
+      form.reset();
+      onFinish();
+    } catch (e: any) {
+      console.error(e);
+      toast({
+        variant: 'destructive',
+        title: 'Uh oh! Something went wrong.',
+        description: e.message || 'Could not create board.',
+      });
+    }
+  };
+
+  return (
+    <Card className="mb-8">
+      <CardHeader>
+        <CardTitle>Create a new board</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>ID (e.g. 'g', 'tech')</FormLabel>
+                  <FormControl>
+                    <Input placeholder="g" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Technology" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="All things technology."
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? 'Creating...' : 'Create Board'}
+            </Button>
+          </form>
+        </Form>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function Home() {
   const firestore = useFirestore();
+  const [isFormVisible, setIsFormVisible] = useState(false);
 
   const boardsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -31,10 +141,21 @@ export default function Home() {
       </header>
       <main className="container mx-auto max-w-4xl p-4">
         <Card>
-          <CardHeader>
-            <CardTitle>Boards</CardTitle>
-            <CardDescription>Select a board to start browsing.</CardDescription>
+          <CardHeader className='flex-row items-center justify-between'>
+            <div>
+              <CardTitle>Boards</CardTitle>
+              <CardDescription>Select a board to start browsing.</CardDescription>
+            </div>
+            <Button size="sm" onClick={() => setIsFormVisible(!isFormVisible)}>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              {isFormVisible ? 'Close' : 'Create Board'}
+            </Button>
           </CardHeader>
+          {isFormVisible && (
+            <CardContent>
+              <NewBoardForm onFinish={() => setIsFormVisible(false)} />
+            </CardContent>
+          )}
           <CardContent>
             {isLoading && <p>Loading boards...</p>}
             {boards && (
@@ -57,6 +178,7 @@ export default function Home() {
                 ))}
               </ul>
             )}
+            {boards?.length === 0 && !isLoading && <p>No boards yet. Create one to get started!</p>}
           </CardContent>
         </Card>
       </main>
