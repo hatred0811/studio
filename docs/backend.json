@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "Board": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Board",
+      "type": "object",
+      "description": "Represents a discussion board or category within the AnonImageBoard application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Board entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the board (e.g., 'General', 'Technology')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the board's topic or purpose."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ]
+    },
+    "Topic": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Topic",
+      "type": "object",
+      "description": "Represents a discussion thread within a specific board.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Topic entity."
+        },
+        "boardId": {
+          "type": "string",
+          "description": "Reference to Board. (Relationship: Board 1:N Topic)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the discussion thread."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The date and time when the topic was created.",
+          "format": "date-time"
+        },
+        "bumpedAt": {
+          "type": "string",
+          "description": "The date and time when the topic was last bumped.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "boardId",
+        "title",
+        "createdAt",
+        "bumpedAt"
+      ]
+    },
+    "Post": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Post",
+      "type": "object",
+      "description": "Represents a post or reply within a discussion thread.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Post entity."
+        },
+        "topicId": {
+          "type": "string",
+          "description": "Reference to Topic. (Relationship: Topic 1:N Post)"
+        },
+        "content": {
+          "type": "string",
+          "description": "The text content of the post."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the image attached to the post (optional).",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The date and time when the post was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "topicId",
+        "content",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/boards/{boardId}",
+        "definition": {
+          "entityName": "Board",
+          "schema": {
+            "$ref": "#/backend/entities/Board"
+          },
+          "description": "Collection of discussion boards. Includes unique board ID.",
+          "params": [
+            {
+              "name": "boardId",
+              "description": "Unique identifier for the board."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/boards/{boardId}/topics/{topicId}",
+        "definition": {
+          "entityName": "Topic",
+          "schema": {
+            "$ref": "#/backend/entities/Topic"
+          },
+          "description": "Subcollection of topics within a specific board. Includes the `boardId` for parent reference.",
+          "params": [
+            {
+              "name": "boardId",
+              "description": "Unique identifier for the board."
+            },
+            {
+              "name": "topicId",
+              "description": "Unique identifier for the topic."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/boards/{boardId}/topics/{topicId}/posts/{postId}",
+        "definition": {
+          "entityName": "Post",
+          "schema": {
+            "$ref": "#/backend/entities/Post"
+          },
+          "description": "Subcollection of posts within a specific topic. Includes the `topicId` for parent reference.",
+          "params": [
+            {
+              "name": "boardId",
+              "description": "Unique identifier for the board."
+            },
+            {
+              "name": "topicId",
+              "description": "Unique identifier for the topic."
+            },
+            {
+              "name": "postId",
+              "description": "Unique identifier for the post."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to mirror the 4chan-like imageboard application, focusing on Boards, Topics, and Posts. To ensure Authorization Independence and support the application's features, the following structure is employed:\n\n1.  **Boards Collection:** A top-level collection, `/boards`, stores the different categories or boards in the application.\n2.  **Topics Subcollection:** Each board (document in `/boards`) has a subcollection named `/topics`, storing the discussion threads within that board. `boardId` in the `Topic` entity creates the relationship, but no data is denormalized. \n3.  **Posts Subcollection:** Each topic (document in `/boards/{boardId}/topics/{topicId}`) has a subcollection `/posts`, containing the individual posts within that thread. Similarly, `topicId` in the `Post` creates the relationship.\n\nThis structure inherently supports the required QAPs (Rules are not Filters) because `list` operations are scoped to specific boards and topics. Because this is an anonymous image board, no auth is needed; write operations are open. If moderation or deletion were desired, the same structure would apply but the `boards` document could contain a list of moderators, and that list would be denormalized to all subcollections to avoid using `get()` calls in the security rules."
+  }
+}

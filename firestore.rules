@@ -1,0 +1,70 @@
+/**
+ * @fileoverview Firestore Security Rules for AnonImageBoard.
+ *
+ * Core Philosophy:
+ * This ruleset provides completely open access to all data. This is appropriate
+ * for an anonymous image board where all content is intended to be public.
+ *
+ * Data Structure:
+ * The data is structured as follows:
+ * - /boards/{boardId} - Contains board metadata.
+ * - /boards/{boardId}/topics/{topicId} - Contains topic metadata.
+ * - /boards/{boardId}/topics/{topicId}/posts/{postId} - Contains post data.
+ *
+ * Key Security Decisions:
+ * - No authentication is required.
+ * - All read and write operations are allowed for all users.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Grants public read and write access to the boards collection.
+     * @path /boards/{boardId}
+     * @allow (create) Any user can create a board.
+     * @allow (update) Any user can update a board.
+     * @allow (delete) Any user can delete a board.
+     * @allow (get) Any user can read a board.
+     * @allow (list) Any user can list boards.
+     * @deny (create) Not applicable.
+     * @principle Allows anyone to read or write board data without authentication.
+     */
+    match /boards/{boardId} {
+      allow get, list: if true;
+      allow create, update, delete: if true;
+    }
+
+    /**
+     * @description Grants public read and write access to the topics subcollection.
+     * @path /boards/{boardId}/topics/{topicId}
+     * @allow (create) Any user can create a topic.
+     * @allow (update) Any user can update a topic.
+     * @allow (delete) Any user can delete a topic.
+     * @allow (get) Any user can read a topic.
+     * @allow (list) Any user can list topics.
+     * @deny (create) Not applicable.
+     * @principle Allows anyone to read or write topic data without authentication.
+     */
+    match /boards/{boardId}/topics/{topicId} {
+      allow get, list: if true;
+      allow create, update, delete: if true;
+    }
+
+    /**
+     * @description Grants public read and write access to the posts subcollection.
+     * @path /boards/{boardId}/topics/{topicId}/posts/{postId}
+     * @allow (create) Any user can create a post.
+     * @allow (update) Any user can update a post.
+     * @allow (delete) Any user can delete a post.
+     * @allow (get) Any user can read a post.
+     * @allow (list) Any user can list posts.
+     * @deny (create) Not applicable.
+     * @principle Allows anyone to read or write post data without authentication.
+     */
+    match /boards/{boardId}/topics/{topicId}/posts/{postId} {
+      allow get, list: if true;
+      allow create, update, delete: if true;
+    }
+  }
+}
