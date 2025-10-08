@@ -7,16 +7,38 @@ import {
   doc,
   writeBatch,
   setDoc,
+  getFirestore,
 } from 'firebase/firestore';
-import { getSdks } from '@/firebase';
+import { getApp, getApps, initializeApp } from 'firebase/app';
+import { firebaseConfig } from '@/firebase/config';
 import type { Board, Topic, Post } from '@/lib/types';
+
+function getFirestoreInstance() {
+  if (!getApps().length) {
+    let firebaseApp;
+    try {
+      firebaseApp = initializeApp();
+    } catch (e) {
+      if (process.env.NODE_ENV === 'production') {
+        console.warn(
+          'Automatic initialization failed. Falling back to firebase config object.',
+          e
+        );
+      }
+      firebaseApp = initializeApp(firebaseConfig);
+    }
+    return getFirestore(firebaseApp);
+  }
+  return getFirestore(getApp());
+}
+
 
 export async function createBoard(
   id: string,
   name: string,
-  description: string,
+  description: string
 ) {
-  const { firestore } = getSdks();
+  const firestore = getFirestoreInstance();
   const boardRef = doc(firestore, 'boards', id);
 
   const newBoard: Omit<Board, 'id'> = {
@@ -37,7 +59,7 @@ export async function createThread(
   imageName?: string,
   imageSize?: string
 ) {
-  const { firestore } = getSdks();
+  const firestore = getFirestoreInstance();
   const topicsCollection = collection(firestore, 'boards', boardId, 'topics');
 
   const newTopic: Omit<Topic, 'id'> = {
@@ -46,7 +68,7 @@ export async function createThread(
     createdAt: serverTimestamp() as any,
     bumpedAt: serverTimestamp() as any,
   };
-  
+
   const topicRef = doc(topicsCollection);
 
   const newPost: Omit<Post, 'id' | 'topicId'> = {
@@ -56,7 +78,7 @@ export async function createThread(
   };
 
   const postRef = doc(collection(topicRef, 'posts'));
-  
+
   const batch = writeBatch(firestore);
 
   batch.set(topicRef, { ...newTopic, id: topicRef.id });
@@ -67,29 +89,35 @@ export async function createThread(
   return { topicId: topicRef.id };
 }
 
-
 export async function createPost(
-    boardId: string,
-    topicId: string,
-    comment: string,
-    imageUrl?: string,
-    imageName?: string,
-    imageSize?: string
+  boardId: string,
+  topicId: string,
+  comment: string,
+  imageUrl?: string,
+  imageName?: string,
+  imageSize?: string
 ) {
-    const { firestore } = getSdks();
-    const postsCollection = collection(firestore, 'boards', boardId, 'topics', topicId, 'posts');
+  const firestore = getFirestoreInstance();
+  const postsCollection = collection(
+    firestore,
+    'boards',
+    boardId,
+    'topics',
+    topicId,
+    'posts'
+  );
 
-    const newPost: Omit<Post, 'id' | 'topicId'> = {
-        content: comment,
-        createdAt: serverTimestamp() as any,
-        ...(imageUrl && { imageUrl, imageName, imageSize }),
-    };
+  const newPost: Omit<Post, 'id' | 'topicId'> = {
+    content: comment,
+    createdAt: serverTimestamp() as any,
+    ...(imageUrl && { imageUrl, imageName, imageSize }),
+  };
 
-    const postRef = await addDoc(postsCollection, newPost);
-    
-    // Also bump the thread
-    const topicRef = doc(firestore, 'boards', boardId, 'topics', topicId);
-    await setDoc(topicRef, { bumpedAt: serverTimestamp() }, { merge: true });
+  const postRef = await addDoc(postsCollection, newPost);
 
-    return { postId: postRef.id };
+  // Also bump the thread
+  const topicRef = doc(firestore, 'boards', boardId, 'topics', topicId);
+  await setDoc(topicRef, { bumpedAt: serverTimestamp() }, { merge: true });
+
+  return { postId: postRef.id };
 }
